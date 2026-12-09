@@ -1,22 +1,34 @@
 # finops-scripts
 
-Python scripts for AWS cost optimization and FinOps — finding and
-reporting cloud waste. All scripts are **read-only**: they report and
-recommend, never delete.
+A toolkit of **read-only** Python scripts for AWS **cost optimization (FinOps)** and **security** auditing. Every script only *reads and reports* — it finds and recommends, and never creates, changes, or deletes anything. Built with `boto3`.
 
-## Scripts
+Designed to run against any account via secure cross-account read-only access (`connect_client.py`).
 
-- **list_resources.py** — lists your live EC2 instances and S3 buckets.
-- **find_idle_ec2.py** — flags running EC2 instances with low average CPU
-  (likely idle) using CloudWatch metrics.
-- **find_orphaned_ebs.py** — finds unattached ("available") EBS volumes and
-  estimates the monthly storage being wasted.
-- **finops_examples.py** — a toolkit of read-only audit snippets:
-  stale IAM access keys, idle EC2, orphaned EBS, S3 buckets, billing-CSV
-  analysis, and live spend from Cost Explorer.
+## Cost — find the money
+- **`cost_explorer.py`** — pulls live spend grouped by AWS service (where the money goes).
+- **`list_resources.py`** — inventories live EC2 instances and S3 buckets.
+- **`billing_analysis.py`** — reads an exported billing CSV and ranks the top spenders.
+- **`find_idle_ec2.py`** — flags running EC2 instances with low average CPU (likely idle → stop/terminate).
+- **`find_orphaned_ebs.py`** — finds unattached EBS volumes still billing and estimates monthly waste.
+- **`rightsize_ec2.py`** — flags oversized instances (low avg + safe max CPU) and recommends a smaller size.
+
+## Savings — model the fix
+- **`savings_calculator.py`** — compares On-Demand vs Savings Plan vs Spot pricing and the annual saving.
+- **`unit_economics.py`** — turns a total cloud bill into **cost per customer** + margin/profitability.
+
+## Governance & security
+- **`tag_audit.py`** — scans for resources missing required tags and reports a tag-compliance %.
+- **`security_audit.py`** — flags IAM users without MFA, access keys past 90 days, and public S3 buckets.
+
+## Access
+- **`connect_client.py`** — connects to a client's account with temporary, read-only credentials via STS `assume_role` (no keys stored). Every other tool runs against the returned session.
+
+## Reference
+- **`finops_examples.py`** — a library of read-only audit snippets.
 
 ## How to run
+1. Python 3 with boto3 installed (`pip install boto3`).
+2. AWS credentials configured (`aws configure`) with read access — or a client Role ARN for `connect_client.py`.
+3. Run any tool, e.g. `python find_idle_ec2.py`.
 
-1. Python 3 with boto3 installed (`pip install boto3`)
-2. AWS credentials configured (`aws configure`) with read access
-3. Run any script: `python find_idle_ec2.py`
+> ⚠️ All scripts are strictly read-only. They report findings for a human to review and act on.
