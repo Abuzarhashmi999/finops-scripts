@@ -19,6 +19,7 @@ Designed to run against any account via secure cross-account read-only access (`
 ## Governance & security
 - **`tag_audit.py`** — scans for resources missing required tags and reports a tag-compliance %.
 - **`security_audit.py`** — flags IAM users without MFA, access keys past 90 days, and public S3 buckets.
+- - **audit_trail.py** — Reads CloudTrail to show "who did what, when" (who launched/deleted/changed resources). Governance & accountability.
 
 ## Access
 - **`connect_client.py`** — connects to a client's account with temporary, read-only credentials via STS `assume_role` (no keys stored). Every other tool runs against the returned session.
