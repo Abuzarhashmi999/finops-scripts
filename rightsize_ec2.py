@@ -17,11 +17,15 @@ MAX_THRESHOLD = 80.0    # but if max CPU goes above this, it NEEDS the headroom 
 
 # --- STEP 3: The "size ladder" — one step down is roughly half the cost ---
 SMALLER_SIZE = {
-    "2xlarge": "xlarge",
-    "xlarge":  "large",
-    "large":   "medium",
-    "medium":  "small",
-    "small":   "micro",
+    "16xlarge": "12xlarge",
+    "12xlarge": "8xlarge",
+    "8xlarge":  "4xlarge",
+    "4xlarge":  "2xlarge",   # ← the missing rung
+    "2xlarge":  "xlarge",
+    "xlarge":   "large",
+    "large":    "medium",
+    "medium":   "small",
+    "small":    "micro",
 }
 
 # --- STEP 4: Get the running instances ---
