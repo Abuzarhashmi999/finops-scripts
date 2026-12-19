@@ -1,26 +1,28 @@
-# STEP 1     IMPORTS
-import boto3
+# cost_explorer_pp.py — Popular Pipes
 from collections import defaultdict
+from connect_client import connect_from_env
 
-#STEP 2   CLIENT(COST EXPLORER)
-ce = boto3.client("ce", region_name = "us-east-1")
+# 1) connect to the CLIENT's account (session default region = ap-south-1)
+session = connect_from_env()
 
-# STEP 3  ASK AWS FOR SPEND, GROUPED BY SERVICE
+# 2) build the ce client FROM the session — but PIN it to us-east-1
+ce = session.client("ce", region_name="us-east-1")   # Cost Explorer only lives in us-east-1
+
+# ---- everything below is EXACTLY your original tool, unchanged ----
 response = ce.get_cost_and_usage(
     TimePeriod={"Start": "2026-04-01", "End": "2026-09-30"},
     Granularity="MONTHLY",
     Metrics=["UnblendedCost"],
     GroupBy=[{"Type": "DIMENSION", "Key": "SERVICE"}],
 )
-# ─── STEP 4: ADD UP each service across all months ─
+
 costs = defaultdict(float)
-for month in response["ResultsByTime"]:        # each month in the range
-    for group in month["Groups"]:              # each service in that month
+for month in response["ResultsByTime"]:
+    for group in month["Groups"]:
         service = group["Keys"][0]
         amount  = float(group["Metrics"]["UnblendedCost"]["Amount"])
         costs[service] += amount
 
-# ─── STEP 5: SORT + REPORT ─────────────────────────
 top = sorted(costs.items(), key=lambda x: -x[1])[:10]
 print("=== Spend by service (live from AWS) ===\n")
 if not top:
@@ -28,4 +30,4 @@ if not top:
 else:
     for service, total in top:
         print(f"  {service:40} ${total:,.2f}")
-    print(f"\n  Total: ${sum(costs.values()):,.2f}")
+    print(f"\n  Total: ${sum(costs.values()):,.2f}")                  # + us-east-1 copy for IAM/global events

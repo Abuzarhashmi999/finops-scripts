@@ -1,8 +1,11 @@
-#  STEP 1: IMPORTS
-import boto3
+#  IMPORTS
+from connect_client import connect_from_env
+
+# STEP 1) connect to the CLIENT's account (session default region = ap-south-1)
+session = connect_from_env()
 
 #  STEP 2: CLIENT (connect to EC2 - EBS lives here) 
-ec2 = boto3.client("ec2", region_name="eu-north-1")
+ec2 = session.client("ec2")
 
 #  STEP 3: RULE (price per GB per month) 
 PRICE_PER_GB = 0.08   # approx gp3 price in USD per GB-month

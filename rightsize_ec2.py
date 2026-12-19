@@ -3,12 +3,16 @@
 # recommend a smaller size. Different from find_idle_ec2.py (idle = doing nothing).
 # Read-only: it reports, it never changes anything.
 
-import boto3
+from instance_prices import hourly
+from connect_client import connect_from_env
 from datetime import datetime, timedelta, timezone
 
+# STEP 0: Connect to the CLIENT's account (session default region = ap-south-1)
+session = connect_from_env()
+
 # --- STEP 1: Clients ---
-ec2 = boto3.client("ec2")
-cw  = boto3.client("cloudwatch")
+ec2 = session.client("ec2")
+cw  = session.client("cloudwatch")
 
 # --- STEP 2: Settings (tune per client) ---
 DAYS_BACK     = 14      # how far back to look at usage
@@ -69,7 +73,13 @@ for res in reservations:
                 new_type = f"{family}.{suggestion}"
                 print(f"  {iid} ({itype})")
                 print(f"     avg CPU {avg_cpu:.1f}%, max {max_cpu:.1f}%  -> oversized")
-                print(f"     recommend: downsize to {new_type} (~50% cheaper)\n")
+                old_rate = hourly(itype)
+                new_rate = hourly(new_type)
+                if old_rate and new_rate:
+                    saving = (old_rate - new_rate) * 730
+                    print(f"     recommend: downsize to {new_type} — saves ~${saving:,.0f}/mo\n")
+                else:
+                    print(f"     recommend: downsize to {new_type} (price unknown — add to price book)\n")
 
 # --- STEP 6: Nothing found ---
 if not found_any:

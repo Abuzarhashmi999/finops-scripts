@@ -2,12 +2,20 @@
 # Security posture audit — flag common AWS risks (read-only, reports only).
 # Pairs with the cost audit: offer clients a combined "cost + security" review.
 
-import boto3
+from connect_client import connect_from_env
 from datetime import datetime, timezone
 from botocore.exceptions import ClientError
 
-iam = boto3.client("iam")
-s3  = boto3.client("s3")
+# Connect to the CLIENT's account (session default region = ap-south-1)
+session = connect_from_env()
+
+iam = session.client("iam")
+s3  = session.client("s3")
+
+# Fetch ALL users once, paginated (handles >100 users)
+users = []
+for page in iam.get_paginator("list_users").paginate():
+    users.extend(page["Users"])
 
 KEY_MAX_AGE_DAYS = 90   # access keys older than this should be rotated
 
@@ -16,7 +24,7 @@ print("=== Security Posture Audit ===\n")
 # --- CHECK 1: IAM users without MFA ---
 print("[1] IAM users WITHOUT MFA (password-only login = risk):")
 found = False
-for user in iam.list_users()["Users"]:
+for user in users:
     name = user["UserName"]
     mfa = iam.list_mfa_devices(UserName=name)["MFADevices"]
     if not mfa:
@@ -28,7 +36,7 @@ if not found:
 # --- CHECK 2: Old access keys ---
 print(f"\n[2] Access keys older than {KEY_MAX_AGE_DAYS} days (should be rotated):")
 found = False
-for user in iam.list_users()["Users"]:
+for user in users:
     name = user["UserName"]
     for key in iam.list_access_keys(UserName=name)["AccessKeyMetadata"]:
         age = (datetime.now(timezone.utc) - key["CreateDate"]).days

@@ -1,7 +1,10 @@
-import boto3
+from connect_client import connect_from_env
+
+# Connect to the CLIENT's account (session default region = ap-south-1)
+session = connect_from_env()
 
 # connect to EC2 in your region
-ec2=boto3.client("ec2", region_name="eu-north-1")
+ec2=session.client("ec2")
 
 # Ask AWS to list your instances
 response= ec2.describe_instances()
@@ -20,7 +23,7 @@ if not found:
     print("  No instances found (or all terminated).")
 
 # Now list your S3 buckets
-s3 = boto3.client("s3")
+s3 = session.client("s3")
 print("\n=== Your S3 Buckets ===")
 buckets = s3.list_buckets()["Buckets"]
 if buckets:

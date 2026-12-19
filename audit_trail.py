@@ -2,10 +2,13 @@
 # Read CloudTrail — "who did what, when" (read-only).
 # CloudTrail is AWS's security camera: every API action is logged.
 
-import boto3
+from connect_client import connect_from_env
 from datetime import datetime, timedelta, timezone
 
-ct = boto3.client("cloudtrail")
+# Connect to the CLIENT's account (session default region = ap-south-1)
+session = connect_from_env()
+
+ct = session.client("cloudtrail")
 
 DAYS_BACK = 30   # how far back to look (free event history goes ~90 days)
 

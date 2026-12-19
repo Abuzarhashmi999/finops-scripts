@@ -3,9 +3,13 @@
 # Untagged resources = "mystery spend" you can't attribute to a team/project.
 # Read-only: reports only, changes nothing.
 
-import boto3
+from connect_client import connect_from_env
 
-ec2 = boto3.client("ec2")
+# Connect to the CLIENT's account (session default region = ap-south-1)
+session = connect_from_env()
+
+
+ec2 = session.client("ec2")
 
 # --- Tags every resource SHOULD have (tune per client's tagging policy) ---
 REQUIRED_TAGS = ["Environment", "Team", "Project", "Owner"]

@@ -1,13 +1,17 @@
-import boto3
-from datetime import datetime, timedelta
+from instance_prices import monthly
+from connect_client import connect_from_env
+from datetime import datetime, timedelta, timezone
+
+# Connect to the CLIENT's account (session default region = ap-south-1)
+session = connect_from_env()
 
 # Connect to EC2 and CloudWatch in your region
-ec2 = boto3.client("ec2", region_name="eu-north-1")
-cw = boto3.client("cloudwatch", region_name="eu-north-1")
+ec2 = session.client("ec2")
+cw = session.client("cloudwatch")
 
 # How we define "idle" and how far back to look
 CPU_THRESHOLD = 5.0   # percent — below this average = likely idle
-DAYS_BACK = 1         # how many days of data to check
+DAYS_BACK = 14         # how many days of data to check
 
 print(f"Checking running instances for avg CPU < {CPU_THRESHOLD}% "
       f"over the last {DAYS_BACK} day(s)...\n")
@@ -29,8 +33,8 @@ for reservation in running["Reservations"]:
             Namespace="AWS/EC2",
             MetricName="CPUUtilization",
             Dimensions=[{"Name": "InstanceId", "Value": iid}],
-            StartTime=datetime.utcnow() - timedelta(days=DAYS_BACK),
-            EndTime=datetime.utcnow(),
+            StartTime=datetime.now(timezone.utc) - timedelta(days=DAYS_BACK),
+            EndTime=datetime.now(timezone.utc),
             Period=3600,              # one data point per hour
             Statistics=["Average"],
         )
@@ -42,7 +46,9 @@ for reservation in running["Reservations"]:
             continue
 
         avg_cpu = sum(p["Average"] for p in points) / len(points)
-        status = "IDLE — review" if avg_cpu < CPU_THRESHOLD else "active"
+        cost = monthly(itype)
+        cost_str = f"wasting ~${cost:,.0f}/mo" if cost is not None else "price unknown"
+        status = f"IDLE — {cost_str}" if avg_cpu < CPU_THRESHOLD else "active"
         print(f"  {iid} ({itype}): avg CPU {avg_cpu:.1f}%  ->  {status}")
 
 if not found_any:
