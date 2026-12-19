@@ -1,35 +1,83 @@
-# finops-scripts
+finops-scripts
 
-A toolkit of **read-only** Python scripts for AWS **cost optimization (FinOps)** and **security** auditing. Every script only *reads and reports* — it finds and recommends, and never creates, changes, or deletes anything. Built with `boto3`.
+A read-only AWS FinOps toolkit — find and quantify cloud waste, surface security and governance gaps, and turn it into a clear findings report. Built by Corewing Tech.
 
-Designed to run against any account via secure cross-account read-only access (`connect_client.py`).
+Read-only by design. Every tool only reads and reports — nothing is created, changed, or deleted in any account. The toolkit finds and recommends; the account owner approves and acts.
 
-## Cost — find the money
-- **`cost_explorer.py`** — pulls live spend grouped by AWS service (where the money goes).
-- **`list_resources.py`** — inventories live EC2 instances and S3 buckets.
-- **`billing_analysis.py`** — reads an exported billing CSV and ranks the top spenders.
-- **`find_idle_ec2.py`** — flags running EC2 instances with low average CPU (likely idle → stop/terminate).
-- **`find_orphaned_ebs.py`** — finds unattached EBS volumes still billing and estimates monthly waste.
-- **`rightsize_ec2.py`** — flags oversized instances (low avg + safe max CPU) and recommends a smaller size.
+What it does
 
-## Savings — model the fix
-- **`savings_calculator.py`** — compares On-Demand vs Savings Plan vs Spot pricing and the annual saving.
-- **`unit_economics.py`** — turns a total cloud bill into **cost per customer** + margin/profitability.
+14 small, focused Python tools that run against an AWS account — your own, or a client's via a secure cross-account read-only role — and report:
 
-## Governance & security
-- **`tag_audit.py`** — scans for resources missing required tags and reports a tag-compliance %.
-- **`security_audit.py`** — flags IAM users without MFA, access keys past 90 days, and public S3 buckets.
-- - **audit_trail.py** — Reads CloudTrail to show "who did what, when" (who launched/deleted/changed resources). Governance & accountability.
+Where the money goes, and where it's wasted (idle, orphaned, and oversized resources)
+Rate & commitment savings (Savings Plans, Spot)
+Governance gaps — untagged "mystery spend" that can't be traced to a team
+Security exposures — users without MFA, stale access keys, public S3 buckets
+Who changed what — CloudTrail activity / accountability
+Unit economics — cost per customer and margin
 
-## Access
-- **`connect_client.py`** — connects to a client's account with temporary, read-only credentials via STS `assume_role` (no keys stored). Every other tool runs against the returned session.
+Each finding is quoted in exact dollars via a shared price book, and ranked by $ impact × safety.
 
-## Reference
-- **`finops_examples.py`** — a library of read-only audit snippets.
+Requirements
+Python 3.10+
+pip install boto3
+AWS credentials configured (aws configure) or a cross-account role to assume (see below)
+Access model (cross-account, read-only)
 
-## How to run
-1. Python 3 with boto3 installed (`pip install boto3`).
-2. AWS credentials configured (`aws configure`) with read access — or a client Role ARN for `connect_client.py`.
-3. Run any tool, e.g. `python find_idle_ec2.py`.
+The tools never store a client's keys. They assume a read-only IAM role in the target account via AWS STS, using a unique External ID, and receive temporary (~1 hour) credentials.
 
-> ⚠️ All scripts are strictly read-only. They report findings for a human to review and act on.
+No account IDs, role ARNs, or External IDs are hardcoded anywhere in this repo — they're read from environment variables, so nothing sensitive lives in the code.
+
+Set three variables before running any tool.
+
+PowerShell (Windows):
+
+powershell
+$env:CLIENT_ROLE_ARN    = "arn:aws:iam::CLIENT_ID:role/CorewingReadOnly"
+$env:CLIENT_EXTERNAL_ID = "the-client-external-id"
+$env:CLIENT_REGION      = "ap-south-1"
+
+bash (macOS / Linux):
+
+bash
+export CLIENT_ROLE_ARN="arn:aws:iam::CLIENT_ID:role/CorewingReadOnly"
+export CLIENT_EXTERNAL_ID="the-client-external-id"
+export CLIENT_REGION="ap-south-1"
+Quick start
+bash
+python connect_client.py      # verify the role assumes, print the account + running instances
+python cost_explorer.py       # where does the spend go?
+python find_idle_ec2.py       # idle instances and their monthly cost
+The tools
+Shared helpers
+File	Purpose
+connect_client.py	Assume the client's read-only role (STS) → a ready boto3 session. connect_from_env() reads the env vars above.
+instance_prices.py	On-Demand price lookup (hourly, monthly, total_hourly) so every tool quotes exact dollars.
+Phase 1 — Orient (where does the money go?)
+File	Reports
+cost_explorer.py	Live spend grouped by service
+list_resources.py	Inventory of EC2 instances + S3 buckets
+billing_analysis.py	Analyze an exported billing CSV
+Phase 2 — Quick, safe wins
+File	Finds
+find_orphaned_ebs.py	Unattached EBS volumes still billing
+find_idle_ec2.py	Running instances at near-zero CPU (+ monthly $ waste)
+Phase 3 — Optimize
+File	Finds
+rightsize_ec2.py	Oversized instances (low avg CPU, safe max) → downsize + $ saved
+savings_calculator.py	On-Demand vs Savings Plan vs Spot on the steady baseline
+Phase 4 — Governance, security & economics
+File	Finds
+tag_audit.py	Tag-compliance % + untagged resources
+security_audit.py	Users without MFA, access keys > 90 days, public S3 buckets
+audit_trail.py	CloudTrail "who did what, when" (activity & accountability)
+unit_economics.py	Cost per customer + margin
+Reference
+File	Purpose
+finops_examples.py	Snippet library of reusable boto3 / FinOps patterns
+Example
+
+See examples/ for a sample findings report (built on illustrative data) showing the kind of deliverable this toolkit produces.
+
+About
+
+Part of Corewing Tech — an independent AWS FinOps & cloud cost-optimization practice. Website: corewingtech.com
